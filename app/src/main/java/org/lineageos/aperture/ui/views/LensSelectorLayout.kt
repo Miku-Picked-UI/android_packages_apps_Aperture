@@ -9,6 +9,7 @@ import android.content.Context
 import android.icu.text.DecimalFormat
 import android.icu.text.DecimalFormatSymbols
 import android.util.AttributeSet
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.widget.Button
 import androidx.appcompat.widget.LinearLayoutCompat
@@ -21,6 +22,7 @@ import org.lineageos.aperture.models.Camera
 import org.lineageos.aperture.models.CameraState
 import org.lineageos.aperture.models.Rotation
 import java.util.Locale
+import kotlin.math.abs
 
 class LensSelectorLayout @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
@@ -58,6 +60,7 @@ class LensSelectorLayout @JvmOverloads constructor(
             for ((approximateZoomRatio, exactZoomRatio) in activeCamera.logicalZoomRatios) {
                 val button = inflateButton().apply {
                     setOnClickListener {
+                        it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         if (!isSelected) {
                             buttonToZoomRatio[it]?.let(onZoomRatioChangeCallback)
                         } else {
@@ -75,6 +78,7 @@ class LensSelectorLayout @JvmOverloads constructor(
             for (camera in availableCameras.sortedBy { it.intrinsicZoomRatio }) {
                 val button = inflateButton().apply {
                     setOnClickListener {
+                        it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         if (!isSelected) {
                             buttonToCamera[it]?.let(onCameraChangeCallback)
                         } else {
@@ -154,14 +158,37 @@ class LensSelectorLayout @JvmOverloads constructor(
 
     @Suppress("SetTextI18n")
     private fun updateButtonAttributes(button: Button, currentCamera: Boolean) {
+        val wasSelected = button.isSelected
         button.isSelected = currentCamera
-        val formattedZoomRatio = formatZoomRatio(buttonToApproximateZoomRatio[button]!!)
+        val baseRatio = buttonToApproximateZoomRatio[button]!!
+        val displayRatio = if (currentCamera) {
+            val effectiveZoom = if (usesLogicalZoomRatio) {
+                currentZoomRatio
+            } else {
+                baseRatio * currentZoomRatio
+            }
+            if (abs(effectiveZoom - baseRatio) >= 0.08f) effectiveZoom else baseRatio
+        } else {
+            baseRatio
+        }
+        val formattedZoomRatio = formatZoomRatio(displayRatio)
         button.text = if (currentCamera) {
             "${formattedZoomRatio}×"
         } else {
             formattedZoomRatio
         }
         button.rotation = screenRotation.compensationValue.toFloat()
+        val targetScale = if (currentCamera) 1.08f else 0.94f
+        if (wasSelected != currentCamera) {
+            button.animate()
+                .scaleX(targetScale)
+                .scaleY(targetScale)
+                .setDuration(150L)
+                .start()
+        } else {
+            button.scaleX = targetScale
+            button.scaleY = targetScale
+        }
     }
 
     private fun formatZoomRatio(zoomRatio: Float): String =

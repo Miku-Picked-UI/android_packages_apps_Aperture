@@ -8,8 +8,10 @@
     style="@style/Widget.Material3.CardView.Filled"
     android:layout_width="match_parent"
     android:layout_height="36dp"
-    app:cardBackgroundColor="?attr/colorSurface"
-    app:cardCornerRadius="18dp">
+    app:cardBackgroundColor="#88141418"
+    app:cardCornerRadius="18dp"
+    app:strokeColor="#2EFFFFFF"
+    app:strokeWidth="1dp">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/itemsRecyclerView"
